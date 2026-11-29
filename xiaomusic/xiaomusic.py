@@ -555,12 +555,18 @@ class XiaoMusic:
             self.music_library.all_music[name] = audio
 
     async def generate_daily_recommend(self, renew: bool = False):
-        """只生成 / 恢复今日推荐歌单，不触发播放（供定时任务与 HTTP 调用）。"""
+        """只生成 / 恢复今日推荐歌单，不触发播放（供定时任务与 HTTP 调用）。
+
+        生成结果无论来自新生成还是当天缓存恢复，都要固化成「今日推荐」歌单，
+        否则播放器页刷新列表时仍会拿到上一批曲目（换一批看起来没生效）。
+        """
         rec = await asyncio.to_thread(
             daily_recommend_module.generate, self.config, self.emby_util, renew
         )
         # 缓存恢复路径也要注册，保证重启后歌单可播
         self._register_recommend_tracks(rec)
+        if rec is not None and getattr(rec, "tracks", None) and self.music_library is not None:
+            self.music_library.play_list_update_music("今日推荐", rec.track_names)
         return rec
 
     # 口令:播放今日推荐
@@ -615,8 +621,7 @@ class XiaoMusic:
 
             self._register_recommend_tracks(rec)
 
-            # 固化成歌单（play_list_update_music 会自动落盘到 custom_play_list_json）
-            self.music_library.play_list_update_music("今日推荐", rec.track_names)
+            # 歌单已在 generate_daily_recommend 内固化（含换一批 / 缓存恢复）
             await self.do_play_music_list(did, "今日推荐", rec.track_names[0])
 
             # 不播报生成原因 / 节目串联语，生成完成后直接播放歌单

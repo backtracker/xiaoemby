@@ -124,3 +124,42 @@ def test_guard_released_after_success_and_failure(monkeypatch):
     asyncio.run(x.daily_recommend("did1"))
     assert x._daily_recommend_generating == set()
     assert x.tts_calls[-1] == "今日推荐生成失败，请稍后再试"
+
+
+def test_generate_updates_playlist_for_http_path(monkeypatch):
+    """HTTP/播放器页的换一批必须把新曲目固化成「今日推荐」歌单。
+
+    否则播放器刷新列表时仍会读到旧歌单，表现为「换一批没生效」。
+    """
+    x = XiaoMusic.__new__(XiaoMusic)
+    x.config = SimpleNamespace(enable_daily_recommend=True)
+    x.log = FakeLogger()
+    x.emby_util = object()
+
+    updates = []
+    x.music_library = SimpleNamespace(
+        play_list_update_music=lambda name, names: updates.append((name, names))
+    )
+    rec = SimpleNamespace(
+        tracks=[object(), object()],
+        track_names=["新歌1 - 专辑 - 歌手", "新歌2 - 专辑 - 歌手"],
+    )
+
+    async def fake_to_thread(func, *args):
+        return rec
+
+    monkeypatch.setattr(
+        "xiaomusic.xiaomusic.asyncio.to_thread",
+        fake_to_thread,
+    )
+    import xiaomusic.xiaomusic as module
+
+    original_register = module.XiaoMusic._register_recommend_tracks
+    module.XiaoMusic._register_recommend_tracks = lambda self, r: None
+    try:
+        result = asyncio.run(x.generate_daily_recommend(renew=True))
+    finally:
+        module.XiaoMusic._register_recommend_tracks = original_register
+
+    assert result is rec
+    assert updates == [("今日推荐", rec.track_names)]

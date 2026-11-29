@@ -253,6 +253,61 @@ details.adv .body { margin-top: 13px; }
 .rule.open .rule-body { display: block; }
 .rule-empty { color: var(--muted); font-size: 12px; padding: 14px; text-align: center; border: 1px dashed var(--line); border-radius: 10px; }
 
+/* ==================== 保存配置提示弹框 ==================== */
+.toast-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(16, 24, 40, .45);
+  backdrop-filter: blur(2px);
+}
+.toast-mask[hidden] { display: none; }
+.toast-dialog {
+  width: min(420px, 100%);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 40px rgba(16, 24, 40, .2);
+  padding: 22px 22px 18px;
+  text-align: center;
+  animation: toast-pop .18s ease-out;
+}
+@keyframes toast-pop {
+  from { transform: translateY(8px) scale(.98); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+.toast-icon {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.toast-icon .material-icons { font-size: 26px; margin: 0; visibility: visible; }
+.toast-dialog.error .toast-icon { background: #fef3f2; color: #b42318; }
+.toast-title { font-size: 16px; font-weight: 650; margin-bottom: 6px; }
+.toast-msg { font-size: 13px; color: var(--sub); white-space: pre-wrap; word-break: break-word; }
+.toast-actions { margin-top: 18px; display: flex; justify-content: center; }
+.toast-actions button {
+  min-width: 96px;
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.toast-actions button:hover { filter: brightness(1.08); }
+
 /* ==================== 响应式 ==================== */
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; padding: 18px 14px 50px; }

@@ -24,6 +24,46 @@
 })();
 
 $(function () {
+  // 统一提示弹框（替代原生 alert，保存后不会被页面刷新冲掉）
+  function showToast(message, opts) {
+    opts = opts || {};
+    var ok = opts.ok !== false;
+    var $mask = $("#setting-toast");
+    if (!$mask.length) {
+      $mask = $(
+        '<div class="toast-mask" id="setting-toast" hidden>' +
+          '<div class="toast-dialog" role="alertdialog" aria-modal="true">' +
+            '<div class="toast-icon"><span class="material-icons">check_circle</span></div>' +
+            '<div class="toast-title"></div>' +
+            '<div class="toast-msg"></div>' +
+            '<div class="toast-actions"><button type="button">知道了</button></div>' +
+          '</div>' +
+        '</div>'
+      );
+      $("body").append($mask);
+      $mask.find(".toast-actions button").on("click", function () {
+        $mask.prop("hidden", true);
+        var cb = $mask.data("onClose");
+        if (cb) cb();
+      });
+      $mask.on("click", function (e) {
+        if (e.target === this) {
+          $mask.prop("hidden", true);
+          var cb = $mask.data("onClose");
+          if (cb) cb();
+        }
+      });
+    }
+    $mask.data("onClose", opts.onClose || null);
+    var $dialog = $mask.find(".toast-dialog");
+    $dialog.toggleClass("error", !ok);
+    $dialog.find(".toast-icon .material-icons").text(ok ? "check_circle" : "error");
+    $dialog.find(".toast-title").text(ok ? (opts.title || "保存成功") : (opts.title || "操作失败"));
+    $dialog.find(".toast-msg").text(message == null ? "" : String(message));
+    $mask.prop("hidden", false);
+  }
+  window.showSettingToast = showToast;
+
   // 左侧分区导航：滚动定位并高亮当前分区
   $(".side-nav a").on("click", function (e) {
     e.preventDefault();
@@ -244,18 +284,26 @@ $(function () {
       contentType: "application/json",
       data: JSON.stringify(data),
       success: (msg) => {
-        alert(msg);
-        location.reload();
+        // 先弹框提示，用户点「知道了」后再刷新，避免提示被刷新冲掉
+        showToast(msg || "配置已保存", {
+          ok: true,
+          title: "保存成功",
+          onClose: () => location.reload(),
+        });
       },
-      error: (msg) => {
-        alert(msg);
+      error: (xhr) => {
+        var detail = xhr && xhr.responseJSON && xhr.responseJSON.detail;
+        showToast(detail || (xhr && xhr.statusText) || "请求失败", {
+          ok: false,
+          title: "保存失败",
+        });
       },
     });
   });
 
   $("#clear_cache").on("click", () => {
     localStorage.clear();
-    alert("清除成功");
+    showToast("本地缓存已清除", { ok: true, title: "清除成功" });
   });
 
   $("#cleantempdir").on("click", () => {
@@ -265,10 +313,10 @@ $(function () {
       contentType: "application/json",
       data: JSON.stringify({}),
       success: (msg) => {
-        alert(msg.ret);
+        showToast(msg && msg.ret ? msg.ret : "清理完成", { ok: true, title: "清理成功" });
       },
-      error: (msg) => {
-        alert(msg);
+      error: (xhr) => {
+        showToast((xhr && xhr.statusText) || "请求失败", { ok: false, title: "清理失败" });
       },
     });
   });
